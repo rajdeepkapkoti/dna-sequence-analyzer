@@ -1,0 +1,526 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>DNA Sequence Analyzer</title>
+
+    <style>
+
+      .container {
+    width: 100%;
+    max-width: 1000px;
+    margin: 30px auto;
+    background: white;
+    padding: 30px;
+    border-radius: 15px;
+    box-shadow: 0 5px 25px rgba(0, 0, 0, 0.08);
+}  /* GENERAL PAGE DESIGN */
+
+       select {
+    width: 100%;
+    padding: 12px;
+    margin-bottom: 15px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    background-color: white;
+    color: #243746;
+    font-size: 15px;
+    cursor: pointer;
+}
+
+select:focus {
+    outline: 2px solid #087f8c;
+}
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+
+        <h1>🧬 DNA Sequence Analyzer</h1>
+<p style="text-align: center; color: #64748b;">
+    Bioinformatics and Molecular Sequence Analysis Tool
+</p>
+        <p class="subtitle">
+            A beginner-friendly bioinformatics tool
+        </p>
+
+        <h3>Enter your DNA sequence</h3>
+
+        <p>Enter a DNA sequence using A, T, G and C.</p>
+
+        <textarea
+            id="sequence"
+            placeholder="Example: ATGCGATCGATCGGCTA">
+        </textarea>
+<h3>Or upload a FASTA file</h3>
+<h3>Try a Sample DNA Sequence</h3>
+
+<select id="sampleSequence" onchange="loadSample()">
+
+    <option value="">Select a sample sequence</option>
+
+    <option value="ATGGCTAAATGA">
+        Basic Coding Sequence
+    </option>
+
+    <option value="GCGCGGCCGCGCATGC">
+        High GC Content Sequence
+    </option>
+
+    <option value="ATATTAATATATGCAT">
+        Low GC Content Sequence
+    </option>
+
+    <option value="ATGAAAGGCTAGATGCCCTAA">
+        Multiple Start and Stop Codons
+    </option>
+
+</select>
+<input
+    type="file"
+    id="fastaFile"
+    accept=".fasta,.fa,.fna,.txt"
+><button onclick="loadFasta()">
+    Load FASTA File
+</button>
+
+<p id="fileStatus"></p>
+        <button onclick="analyzeDNA()">
+            Analyze Sequence
+        </button>
+
+        <button onclick="clearData()">
+            Clear
+        </button>
+
+        <p id="error" class="error"></p>
+
+        <div class="results" id="results">
+
+            <h2>Analysis Results</h2>
+
+            <div class="grid">
+
+                <div class="result-card">
+                    <h3>Sequence Length</h3>
+                    <p id="length">0</p>
+                </div>
+
+                <div class="result-card">
+                    <h3>GC Content</h3>
+                    <p id="gc">0%</p>
+                </div>
+<div class="progress-container">
+    <div id="gcBar" class="progress-bar"></div>
+</div>
+                <div class="result-card">
+                    <h3>Adenine (A)</h3>
+                    <p id="a">0</p>
+                </div>
+
+                <div class="result-card">
+                    <h3>Thymine (T)</h3>
+                    <p id="t">0</p>
+                </div>
+
+                <div class="result-card">
+                    <h3>Guanine (G)</h3>
+                    <p id="g">0</p>
+                </div>
+
+                <div class="result-card">
+                    <h3>Cytosine (C)</h3>
+                    <p id="c">0</p>
+                </div>
+
+            </div>
+
+            <h3>Reverse Complement</h3>
+
+            <textarea id="reverse" readonly></textarea>
+ <h3>Codon Analysis</h3>
+<h3>Protein Translation</h3>
+<h3>Six-Frame Translation</h3>
+
+<h4>Forward Strand</h4>
+
+<p>Frame +1: <span id="frame1"></span></p>
+<p>Frame +2: <span id="frame2"></span></p>
+<p>Frame +3: <span id="frame3"></span></p>
+
+<h4>Reverse Strand</h4>
+
+<p>Frame -1: <span id="frame4"></span></p>
+<p>Frame -2: <span id="frame5"></span></p>
+<p>Frame -3: <span id="frame6"></span></p>
+<button onclick="downloadReport()">
+    Download Analysis Report
+</button>
+<p>Protein Sequence:</p>
+
+<p id="protein"></p>
+<p>Start Codons: <span id="startCodons"></span></p>
+
+<p>Stop Codons: <span id="stopCodons"></span></p>
+        </div>
+
+        <p>
+            <small>
+                Educational bioinformatics project.
+                Not intended for clinical diagnosis.
+            </small>
+        </p>
+<footer>
+    <p>Developed by Rajdeep Singh Kapkoti</p>
+    <p>B.Tech Biotechnology {2nd year} | HBTU Kanpur</p>
+    <p>Bioinformatics Project</p>
+</footer>
+    </div>
+
+    <script>
+
+function loadFasta() {
+
+    const fileInput = document.getElementById("fastaFile");
+
+    const file = fileInput.files[0];
+
+    const status = document.getElementById("fileStatus");
+
+    if (!file) {
+        status.textContent = "Please select a file.";
+        return;
+    }
+
+    const reader = new FileReader();
+
+    reader.onload = function(event) {
+
+        const content = event.target.result;
+
+        // Keep only the first FASTA record
+        const lines = content.split(/\r?\n/);
+
+        const firstRecord = [];
+        let foundHeader = false;
+
+        for (const line of lines) {
+
+            if (line.trim().startsWith(">")) {
+
+                if (foundHeader) {
+                    break;
+                }
+
+                foundHeader = true;
+                continue;
+            }
+
+            if (foundHeader) {
+                firstRecord.push(line.trim());
+            }
+        }
+
+        if (!foundHeader) {
+            status.textContent =
+                "Invalid FASTA file: header starting with > not found.";
+            return;
+        }
+
+        const sequence = firstRecord.join("");
+
+        document.getElementById("sequence").value = sequence;
+
+        status.textContent =
+            "FASTA file loaded successfully! Click Analyze Sequence.";
+
+    };
+
+    reader.onerror = function() {
+        status.textContent = "Unable to read the selected file.";
+    };
+
+    reader.readAsText(file);
+}
+
+        function analyzeDNA() {
+
+            let sequence = document
+                .getElementById("sequence")
+                .value.toUpperCase();
+
+            sequence = sequence.replace(/^>.*$/gm, "");
+            sequence = sequence.replace(/\s/g, "");
+
+            let error = document.getElementById("error");
+            let results = document.getElementById("results");
+
+            error.textContent = "";
+            results.style.display = "none";
+
+            if (sequence.length === 0) {
+                error.textContent = "Please enter a DNA sequence.";
+                return;
+            }
+
+            if (!/^[ATGC]+$/.test(sequence)) {
+                error.textContent =
+                    "Invalid sequence! Use only A, T, G and C.";
+                return;
+            }
+
+            let A = (sequence.match(/A/g) || []).length;
+            let T = (sequence.match(/T/g) || []).length;
+            let G = (sequence.match(/G/g) || []).length;
+            let C = (sequence.match(/C/g) || []).length;
+
+            let length = sequence.length;
+
+            let gcContent = ((G + C) / length) * 100;
+
+            let reverse = sequence
+                .split("")
+                .reverse()
+                .map(base => {
+                    return {
+                        A: "T",
+                        T: "A",
+                        G: "C",
+                        C: "G"
+                    }[base];
+                })
+                .join("");
+
+            document.getElementById("length").textContent = length;
+            document.getElementById("gc").textContent =
+                gcContent.toFixed(2) + "%";
+document.getElementById("gcBar").style.width = gcContent + "%";
+            document.getElementById("a").textContent = A;
+            document.getElementById("t").textContent = T;
+            document.getElementById("g").textContent = G;
+            document.getElementById("c").textContent = C;
+
+            document.getElementById("reverse").value = reverse;
+            const protein = translateDNA(sequence);
+
+document.getElementById("protein").textContent =
+    protein || "No complete codons found";
+// Detect start and stop codons
+let startPositions = [];
+let stopPositions = [];
+
+for (let i = 0; i <= sequence.length - 3; i += 3) {
+
+    let codon = sequence.substring(i, i + 3);
+
+    if (codon === "ATG") {
+        startPositions.push(i + 1);
+    }
+
+    if (["TAA", "TAG", "TGA"].includes(codon)) {
+        stopPositions.push(i + 1);
+    }
+}
+document.getElementById("frame1").textContent =
+    translateFrame(sequence, 0);
+
+document.getElementById("frame2").textContent =
+    translateFrame(sequence, 1);
+
+document.getElementById("frame3").textContent =
+    translateFrame(sequence, 2);
+    document.getElementById("frame4").textContent =
+    translateFrame(reverse, 0);
+
+document.getElementById("frame5").textContent =
+    translateFrame(reverse, 1);
+
+document.getElementById("frame6").textContent =
+    translateFrame(reverse, 2);
+document.getElementById("startCodons").textContent =
+    startPositions.length > 0 ? startPositions.join(", ") : "None found";
+
+document.getElementById("stopCodons").textContent =
+    stopPositions.length > 0 ? stopPositions.join(", ") : "None found";
+            results.style.display = "block";
+        }
+
+        function clearData() {
+document.getElementById("sampleSequence").value = "";
+document.getElementById("fastaFile").value = "";
+document.getElementById("fileStatus").textContent = "";
+            document.getElementById("sequence").value = "";
+            document.getElementById("reverse").value = "";
+
+            document.getElementById("error").textContent = "";
+
+            document.getElementById("results").style.display = "none";
+document.getElementById("gcBar").style.width = "0%";
+        }
+function translateDNA(sequence) { 
+   
+    const geneticCode = {
+        "ATG": "M", "TTT": "F", "TTC": "F",
+        "TTA": "L", "TTG": "L", "TCT": "S",
+        "TCC": "S", "TCA": "S", "TCG": "S",
+        "TAT": "Y", "TAC": "Y", "TAA": "*",
+        "TAG": "*", "TGT": "C", "TGC": "C",
+        "TGA": "*", "TGG": "W", "CTT": "L",
+        "CTC": "L", "CTA": "L", "CTG": "L",
+        "CCT": "P", "CCC": "P", "CCA": "P",
+        "CCG": "P", "CAT": "H", "CAC": "H",
+        "CAA": "Q", "CAG": "Q", "CGT": "R",
+        "CGC": "R", "CGA": "R", "CGG": "R",
+        "ATT": "I", "ATC": "I", "ATA": "I",
+        "ACT": "T", "ACC": "T", "ACA": "T",
+        "ACG": "T", "AAT": "N", "AAC": "N",
+        "AAA": "K", "AAG": "K", "AGT": "S",
+        "AGC": "S", "AGA": "R", "AGG": "R",
+        "GTT": "V", "GTC": "V", "GTA": "V",
+        "GTG": "V", "GCT": "A", "GCC": "A",
+        "GCA": "A", "GCG": "A", "GAT": "D",
+        "GAC": "D", "GAA": "E", "GAG": "E",
+        "GGT": "G", "GGC": "G", "GGA": "G",
+        "GGG": "G"
+    };
+
+    let protein = "";
+
+    for (let i = 0; i <= sequence.length - 3; i += 3) {
+
+        let codon = sequence.substring(i, i + 3);
+
+        let aminoAcid = geneticCode[codon];
+
+        if (aminoAcid === "*") {
+            protein += "*";
+            break;
+        }
+
+        protein += aminoAcid;
+    }
+
+    return protein;
+}
+function translateFrame(sequence, frame) {const geneticCode = {
+        "ATG":"M", "TTT":"F", "TTC":"F",
+        "TTA":"L", "TTG":"L", "TCT":"S",
+        "TCC":"S", "TCA":"S", "TCG":"S",
+        "TAT":"Y", "TAC":"Y", "TAA":"*",
+        "TAG":"*", "TGT":"C", "TGC":"C",
+        "TGA":"*", "TGG":"W", "CTT":"L",
+        "CTC":"L", "CTA":"L", "CTG":"L",
+        "CCT":"P", "CCC":"P", "CCA":"P",
+        "CCG":"P", "CAT":"H", "CAC":"H",
+        "CAA":"Q", "CAG":"Q", "CGT":"R",
+        "CGC":"R", "CGA":"R", "CGG":"R",
+        "ATT":"I", "ATC":"I", "ATA":"I",
+        "ACT":"T", "ACC":"T", "ACA":"T",
+        "ACG":"T", "AAT":"N", "AAC":"N",
+        "AAA":"K", "AAG":"K", "AGT":"S",
+        "AGC":"S", "AGA":"R", "AGG":"R",
+        "GTT":"V", "GTC":"V", "GTA":"V",
+        "GTG":"V", "GCT":"A", "GCC":"A",
+        "GCA":"A", "GCG":"A", "GAT":"D",
+        "GAC":"D", "GAA":"E", "GAG":"E",
+        "GGT":"G", "GGC":"G", "GGA":"G",
+        "GGG":"G"
+    };
+
+    let protein = "";
+
+    for (let i = frame; i <= sequence.length - 3; i += 3) {
+
+        let codon = sequence.substring(i, i + 3);
+
+        let aminoAcid = geneticCode[codon];
+
+        if (aminoAcid === "*") {
+            protein += "*";
+            break;
+        }
+
+        protein += aminoAcid;
+    }
+
+    return protein || "No complete codons";
+}
+function downloadReport() {
+
+    const get = (id) =>
+        document.getElementById(id).textContent;
+
+    const report = `
+DNA SEQUENCE ANALYSIS REPORT
+================================
+
+Date: ${new Date().toLocaleString()}
+
+BASIC SEQUENCE ANALYSIS
+--------------------------------
+Sequence Length: ${get("length")} bp
+GC Content: ${get("gc")}%
+
+NUCLEOTIDE COMPOSITION
+--------------------------------
+Adenine (A): ${get("a")}
+Thymine (T): ${get("t")}
+Guanine (G): ${get("g")}
+Cytosine (C): ${get("c")}
+
+CODON ANALYSIS
+--------------------------------
+Start Codon Positions: ${get("startCodons")}
+Stop Codon Positions: ${get("stopCodons")}
+
+PROTEIN TRANSLATION
+--------------------------------
+${get("protein")}
+
+SIX-FRAME TRANSLATION
+--------------------------------
+Frame +1: ${get("frame1")}
+Frame +2: ${get("frame2")}
+Frame +3: ${get("frame3")}
+Frame -1: ${get("frame4")}
+Frame -2: ${get("frame5")}
+Frame -3: ${get("frame6")}
+
+================================
+Developed by Rajdeep Singh Kapkoti
+DNA Sequence Analyzer
+================================
+`;
+
+    const blob = new Blob([report], {
+        type: "text/plain"
+    });
+
+    const url = URL.createObjectURL(blob);
+
+    const link = document.createElement("a");
+
+    link.href = url;
+
+    link.download = "DNA_Analysis_Report.txt";
+
+    link.click();
+
+    URL.revokeObjectURL(url);
+}function loadSample() {
+
+    const sample = document.getElementById("sampleSequence").value;
+
+    document.getElementById("sequence").value = sample;
+
+}
+    </script>
+</div>
+</body>
+</html>
