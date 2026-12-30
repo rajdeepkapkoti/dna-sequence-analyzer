@@ -3,7 +3,7 @@
 
 A browser-based bioinformatics tool for DNA sequence analysis,
 nucleotide composition, codon detection and protein translation.
-
+Here is the direct demo link:https://rajdeepkapkoti.github.io/dna-sequence-analyzer/
 ## Overview
 
 The DNA Sequence Analyzer is an educational bioinformatics
